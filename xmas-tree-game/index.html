@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Roll &amp; Trim the Tree</title>
+<meta name="claude:search" content="A pass-and-play Christmas tree drawing game for one to four players on one device. Roll a die, then draw the matching part with your finger: trunk, green tree, yellow star, random-colored ornaments, sparkly blue and white lights, or presents with and without bows. Rolling a part you already finished skips your turn, and the first player to finish the whole tree wins a celebration screen with a drumroll reveal, fireworks, confetti, a jingle and a silly award. Dark winter-night look with falling snow.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap">
+<style>
+:root{--ink:#f3f6ff;--mut:#9fb0d9;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--gold:#ffd24a;--red:#e63946}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#081028;color:var(--ink);font:15px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#app{height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:radial-gradient(120% 80% at 50% 0,#14265a 0,#081028 70%)}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column}
+.hidden{display:none!important}
+.btn{border:0;border-radius:14px;padding:12px 16px;font:700 16px/1 inherit;font-family:inherit;color:#fff;background:rgba(255,255,255,.14);cursor:pointer;touch-action:manipulation}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.38;cursor:default;transform:none}
+.btn.primary{background:linear-gradient(#f0505f,#c92a3b);box-shadow:0 4px 14px rgba(230,57,70,.4)}
+.btn.gold{background:linear-gradient(#ffd24a,#f0a91c);color:#3a2600;box-shadow:0 4px 14px rgba(255,210,74,.3)}
+.btn.small{padding:12px 12px;font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+#setup{overflow:auto;padding:22px 18px 28px;align-items:center}
+#setup .wrap{width:100%;max-width:440px;margin:auto 0}
+#setup h1{font:700 40px/1.05 "Mountains of Christmas",Georgia,serif;text-align:center;margin:0 0 4px;color:#fff;text-shadow:0 2px 18px rgba(255,210,74,.35)}
+#setup .sub{text-align:center;color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.rules{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.rules li{display:flex;gap:10px;align-items:center}
+.rules .d{flex:none;width:26px;height:26px;border-radius:7px;background:#fff;color:#c4161c;font-weight:800;display:grid;place-items:center}
+.rules small{color:var(--mut)}
+.note{margin:10px 0 0;color:var(--mut);font-size:13.5px}
+#cnt{display:flex;gap:8px;margin-bottom:12px}
+.cnt{flex:1;padding:12px 0;font-size:18px}
+.cnt.on{background:linear-gradient(#ffd24a,#f0a91c);color:#3a2600}
+.nm{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.nm i{flex:none;width:16px;height:16px;border-radius:50%}
+.nm input{flex:1;min-width:0;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:#fff;font:16px inherit;font-family:inherit;-webkit-user-select:text;user-select:text}
+#btnStart{width:100%;font-size:18px;padding:15px}
+</style>
+<section id="setup" class="screen">
+  <div class="wrap">
+    <h1>🎄 Roll &amp; Trim the Tree</h1>
+    <p class="sub">Pass the device. Roll. Draw. First to finish the tree wins.</p>
+    <div class="card">
+      <h2>What each roll draws</h2>
+      <ul class="rules">
+        <li><span class="d">1</span><span>🪵 <b>Trunk</b> <small>— brown</small></span></li>
+        <li><span class="d">2</span><span>🌲 <b>Tree</b> <small>— green</small></span></li>
+        <li><span class="d">3</span><span>⭐ <b>Star</b> <small>— yellow</small></span></li>
+        <li><span class="d">4</span><span>🔴 <b>Ornaments</b> <small>— random blue, green, silver, red</small></span></li>
+        <li><span class="d">5</span><span>💡 <b>Lights</b> <small>— sparkly blue &amp; white</small></span></li>
+        <li><span class="d">6</span><span>🎁 <b>Presents</b> <small>— random colors, some with ribbons &amp; bows</small></span></li>
+      </ul>
+      <p class="note">Roll a part you've already finished and your turn is skipped.</p>
+    </div>
+    <div class="card">
+      <h2>Players</h2>
+      <div id="cnt"></div>
+      <div id="names"></div>
+    </div>
+    <button id="btnStart" class="btn primary">Start game</button>
+  </div>
+</section>
+
+<style>
+#game{position:relative}
+#board{flex:none;display:flex;gap:6px;padding:8px 10px 6px;overflow-x:auto}
+.chip{flex:1 1 0;min-width:84px;display:flex;gap:6px;align-items:center;padding:5px 6px;border-radius:12px;background:var(--card);border:2px solid transparent;transition:border-color .2s,box-shadow .2s}
+.chip.on{border-color:var(--pc);box-shadow:0 0 14px -2px var(--pc)}
+.chip canvas{flex:none;width:32px;height:42px;border-radius:6px;background:#0e1b42}
+.chip .in{min-width:0}
+.chip .n{font-weight:700;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pips{display:grid;grid-template-columns:repeat(3,auto);gap:0 3px;font-size:11px;line-height:1.2;width:max-content}
+.pips span{opacity:.22;filter:grayscale(1)}
+.pips span.on{opacity:1;filter:none}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:2px 10px}
+#cv{display:block;border-radius:16px;box-shadow:0 6px 28px rgba(0,0,0,.5),0 0 0 1px var(--line);touch-action:none;cursor:crosshair;background:#0e1b42}
+#panel{flex:none;display:flex;gap:12px;align-items:center;padding:10px 12px 12px;background:rgba(6,12,32,.92);border-top:1px solid var(--line)}
+#die{flex:none;width:66px;height:66px;border-radius:15px;background:#fff;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px;box-shadow:0 5px 14px rgba(0,0,0,.45),inset 0 -3px 0 rgba(0,0,0,.12)}
+#die span{border-radius:50%;margin:1px}
+#die span.on{background:#d62839}
+#die.rolling{animation:shake .28s infinite}
+@keyframes shake{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(-16deg) translateY(-8px)}50%{transform:rotate(13deg) translateY(0)}75%{transform:rotate(-9deg) translateY(-5px)}100%{transform:rotate(0) translateY(0)}}
+.pbody{flex:1;min-width:0}
+#pTitle{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pMsg{color:var(--mut);font-size:13.5px;margin:2px 0 7px;min-height:36px}
+#pProg{margin-bottom:8px}
+.bar{height:8px;border-radius:5px;background:rgba(255,255,255,.15);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2bb673,#ffd24a);transition:width .12s}
+#barT{font-size:12px;color:var(--mut);margin-top:3px}
+.row{display:flex;gap:8px}
+.row .btn{flex:none}
+.row .btn.primary,.row .btn.gold{flex:1}
+#btnDone.ready{animation:pulse 1.1s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,210,74,.6)}50%{box-shadow:0 0 0 9px rgba(255,210,74,0)}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+</style>
+<section id="game" class="screen hidden">
+  <div id="board"></div>
+  <div id="stage"><canvas id="cv" aria-label="Drawing canvas for the current player's Christmas tree"></canvas></div>
+  <footer id="panel">
+    <div id="die"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="pbody">
+      <div id="pTitle"></div>
+      <div id="pMsg"></div>
+      <div id="pProg" class="hidden"><div class="bar"><i id="barI"></i></div><div id="barT"></div></div>
+      <div class="row">
+        <button id="btnRoll" class="btn primary">🎲 Roll the die</button>
+        <button id="btnNext" class="btn gold hidden">Next player ▶</button>
+        <button id="btnUndo" class="btn small hidden">↩ Undo</button>
+        <button id="btnClear" class="btn small hidden">Clear</button>
+        <button id="btnDone" class="btn gold hidden" disabled>Done ✓</button>
+        <button id="btnResults" class="btn small hidden">🏆 Results</button>
+        <button id="btnAgain" class="btn gold hidden">Play again</button>
+        <button id="btnChange" class="btn small hidden">Players</button>
+      </div>
+    </div>
+  </footer>
+</section>
+<style>
+#win{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 18px);background:radial-gradient(120% 90% at 50% 18%,rgba(22,40,96,.97),rgba(4,8,24,.98))}
+#win .rays{position:fixed;inset:-60%;background:repeating-conic-gradient(rgba(255,210,74,.17) 0 7deg,transparent 7deg 14deg);-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0,transparent 42%);mask-image:radial-gradient(circle at 50% 50%,#000 0,transparent 42%);animation:spin 45s linear infinite;pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rb{position:fixed;top:calc(env(safe-area-inset-top) + 10px);width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;font-size:16px;z-index:3;cursor:pointer}
+.rb.l{left:12px}.rb.r{right:12px}
+.wi{position:relative;z-index:1;width:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
+#drum{font:700 clamp(30px,9vw,44px)/1.15 "Mountains of Christmas",Georgia,serif;color:#fff;text-shadow:0 0 22px rgba(255,210,74,.55)}
+#drum b{animation:blink 1s infinite both}#drum b:nth-child(2){animation-delay:.2s}#drum b:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.15}50%{opacity:1}}
+#win:not(.rv) .after{display:none}
+#win.rv #drum{display:none}
+.after{display:flex;flex-direction:column;align-items:center;gap:9px;width:100%}
+.after>*{animation:up .6s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes up{from{opacity:0;transform:translateY(18px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.2) rotate(-8deg)}60%{opacity:1;transform:scale(1.2) rotate(2deg)}100%{transform:none}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-7px) rotate(6deg)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 2px rgba(255,210,74,.7),0 0 26px rgba(255,210,74,.35)}50%{box-shadow:0 0 0 2px rgba(255,236,150,.95),0 0 52px rgba(255,210,74,.7)}}
+#wCrown{font-size:36px;line-height:1;animation:bob 1.6s ease-in-out infinite}
+#wName{font:700 clamp(36px,12vw,56px)/1.05 "Mountains of Christmas",Georgia,serif;color:#ffe27a;text-shadow:0 0 18px rgba(255,210,74,.7),0 2px 0 rgba(0,0,0,.45);animation:pop .9s both;max-width:100%;overflow-wrap:anywhere}
+#wAward{font-weight:800;font-size:15px;color:var(--gold);letter-spacing:.02em}
+#wcv{display:block;height:min(40dvh,calc((100vw - 64px) * 1.3));width:auto;aspect-ratio:400/520;border-radius:16px;animation:glow 2.4s ease-in-out infinite}
+#wQuip{font-style:italic;color:#d6e0ff;font-size:14.5px}
+#wStats{color:var(--mut);font-size:13.5px;display:grid;gap:2px}
+#wBoard{width:100%;display:grid;gap:5px}
+.wr{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:var(--card);font-size:14px;border:1px solid transparent}
+.wr.win{background:rgba(255,210,74,.16);border-color:rgba(255,210,74,.5)}
+.wr .nm2{flex:1;min-width:0;text-align:left;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wr .wp{font-size:12px;letter-spacing:1px}
+.wr .wp i{font-style:normal;opacity:.22;filter:grayscale(1)}.wr .wp i.on{opacity:1;filter:none}
+.wr .wc{font-weight:700;color:var(--mut);min-width:30px;text-align:right}
+.wg{width:100%}
+.wr{cursor:pointer;width:100%}
+.wr:focus-visible{outline:2px solid var(--gold)}
+.wr .chev{color:var(--mut);transition:transform .2s;font-size:12px}
+.wg.open .chev{transform:rotate(90deg)}
+.wd{display:none;gap:12px;align-items:center;text-align:left;margin-top:4px;padding:10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13.5px;animation:up .35s both}
+.wg.open .wd{display:flex}
+.wd canvas{flex:none;width:92px;height:120px;border-radius:10px;box-shadow:0 0 0 1px var(--line)}
+.wd ul{list-style:none;margin:0;padding:0;display:grid;gap:5px;min-width:0}
+.wd li:first-child{font-weight:800;font-size:14.5px}
+.wd li{color:#d6e0ff}
+.wbtn{width:100%;margin-top:4px}
+.tapHint{color:var(--mut);font-size:12.5px}
+</style>
+<section id="win" class="hidden" role="dialog" aria-label="Winner celebration">
+  <div class="rays"></div>
+  <button id="wMute" class="rb l" aria-label="Toggle sound">🔊</button>
+  <button id="wClose" class="rb r" aria-label="Close celebration">✕</button>
+  <div class="wi">
+    <div id="drum">And the winner is<span><b>.</b><b>.</b><b>.</b></span></div>
+    <div class="after">
+      <div id="wCrown">👑</div>
+      <div id="wName"></div>
+      <div id="wAward"></div>
+      <canvas id="wcv" aria-label="The winning tree"></canvas>
+      <div id="wQuip"></div>
+      <div id="wStats"></div>
+      <div id="wBoard"></div>
+      <div class="row wbtn"><button id="wAgain" class="btn gold">Play again</button><button id="wChange" class="btn small">Players</button></div>
+      <div class="tapHint">Tap a player for their stats · tap elsewhere for fireworks ✨</div>
+    </div>
+  </div>
+</section>
+<canvas id="fx"></canvas>
+</div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const W = 400, H = 520;
+const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+/* ---------- game data ---------- */
+const COMP = {
+  1: { key: 'trunk', emoji: '🪵', name: 'Trunk',     tip: 'Draw the trunk with your finger.', target: 80 },
+  2: { key: 'tree',  emoji: '🌲', name: 'Tree',      tip: 'Draw the green tree. Fill it in!', target: 560 },
+  3: { key: 'star',  emoji: '⭐', name: 'Star',      tip: 'Draw a yellow star.', target: 150 },
+  4: { key: 'orn',   emoji: '🔴', name: 'Ornaments', tip: 'Tap or drag to hang ornaments.', target: 6 },
+  5: { key: 'lights',emoji: '💡', name: 'Lights',    tip: 'Draw a string of twinkling lights.', target: 22 },
+  6: { key: 'gifts', emoji: '🎁', name: 'Presents',  tip: 'Drag out boxes to make presents.', target: 3 }
+};
+const ORDER = ['trunk', 'tree', 'lights', 'orn', 'star', 'gifts'];
+const PCOL = ['#ff6b6b', '#4fc3f7', '#ffd54f', '#b39dfc'];
+const ORN = [
+  { c: '#1d5fd6', hi: '#9cc0ff' }, { c: '#1c9c52', hi: '#a6efc0' },
+  { c: '#8f98a6', hi: '#ffffff' }, { c: '#d7262f', hi: '#ffa3a8' }
+];
+const GIFTP = [['#d62839','#a41a2a'],['#1b9aaa','#117482'],['#7b4fc4','#583896'],['#f4a259','#c67a30'],['#2a9d8f','#1d746a'],['#e76f9a','#b84a74'],['#3a86ff','#2462c9'],['#8ac926','#64a010'],['#ffca3a','#d4a017'],['#ef476f','#bd2c50']];
+const RIBC = ['#ffffff', '#ffd24a', '#e8ecf2', '#d62839'];
+const PIPS = { 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
+const FLAKES = Array.from({ length: 42 }, () => ({ x: Math.random(), y: Math.random(), v: rnd(10, 30), r: rnd(.8, 2.3), p: rnd(0, 6) }));
+
+let setup = { n: 2, names: ['', '', '', ''] };
+let S = null;            // game state (plain JSON)
+const thumbs = [];       // thumbnail canvases (not part of state)
+
+/* ---------- drawing the scene ---------- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+cv.width = W * dpr; cv.height = H * dpr;
+
+function bg(c, t, snow) {
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0e1b42'); g.addColorStop(1, '#1c3068');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(255,255,255,.09)';
+  c.beginPath(); c.ellipse(W / 2, H + 10, W * .8, 62, 0, 0, 7); c.fill();
+  if (snow) {
+    c.fillStyle = 'rgba(255,255,255,.55)';
+    for (const f of FLAKES) {
+      const x = (f.x * W + Math.sin(t * .6 + f.p) * 14 + W) % W, y = (f.y * H + t * f.v) % H;
+      c.beginPath(); c.arc(x, y, f.r, 0, 7); c.fill();
+    }
+  }
+}
+function path(c, p) {
+  c.beginPath(); c.moveTo(p[0][0], p[0][1]);
+  if (p.length === 1) { c.lineTo(p[0][0] + .01, p[0][1]); return; }
+  for (let i = 1; i < p.length - 1; i++) {
+    const mx = (p[i][0] + p[i + 1][0]) / 2, my = (p[i][1] + p[i + 1][1]) / 2;
+    c.quadraticCurveTo(p[i][0], p[i][1], mx, my);
+  }
+  const l = p[p.length - 1]; c.lineTo(l[0], l[1]);
+}
+function drawStroke(c, s) {
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  if (s.glow) { c.shadowColor = s.glow; c.shadowBlur = 16; }
+  path(c, s.pts); c.strokeStyle = s.col; c.lineWidth = s.w; c.stroke();
+  c.shadowBlur = 0;
+  if (s.hi) { path(c, s.pts); c.strokeStyle = s.hi; c.lineWidth = s.w * .38; c.globalAlpha = .35; c.stroke(); }
+  c.restore();
+}
+function drawBall(c, o) {
+  const g = c.createRadialGradient(o.x - o.r * .35, o.y - o.r * .4, o.r * .1, o.x, o.y, o.r);
+  g.addColorStop(0, o.hi); g.addColorStop(1, o.c);
+  c.fillStyle = g; c.beginPath(); c.arc(o.x, o.y, o.r, 0, 7); c.fill();
+  c.fillStyle = '#d9b84a'; c.fillRect(o.x - 2.5, o.y - o.r - 3, 5, 4);
+}
+function drawLights(c, s, t) {
+  if (s.wire.length) { path(c, s.wire); c.strokeStyle = '#3b4452'; c.lineWidth = 1.8; c.lineCap = 'round'; c.stroke(); }
+  for (const b of s.bulbs) {
+    const k = .55 + .45 * Math.sin(t * 3.2 + b.ph);
+    const col = b.w ? [255, 255, 255] : [90, 185, 255], R = 14 + 6 * k;
+    const g = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, R);
+    g.addColorStop(0, `rgba(${col},${.85 * k})`); g.addColorStop(1, `rgba(${col},0)`);
+    c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, R, 0, 7); c.fill();
+    c.fillStyle = `rgb(${col})`; c.beginPath(); c.arc(b.x, b.y, 3.6 + k, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(b.x - 1, b.y - 1, 1.3, 0, 7); c.fill();
+    if (k > .88) {
+      const a = (k - .88) * 7, L = 8 + 6 * k;
+      c.strokeStyle = `rgba(255,255,255,${Math.min(1, a)})`; c.lineWidth = 1.2; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(b.x - L, b.y); c.lineTo(b.x + L, b.y); c.moveTo(b.x, b.y - L); c.lineTo(b.x, b.y + L); c.stroke();
+    }
+  }
+}
+function drawGift(c, g) {
+  const { x, y, w, h } = g, lid = Math.max(8, h * .22);
+  c.fillStyle = g.c; c.fillRect(x, y, w, h);
+  c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(x, y + lid, w * .16, h - lid);
+  c.fillStyle = g.dk; c.fillRect(x - 2, y, w + 4, lid);
+  if (g.rib) {
+    const rw = Math.max(6, w * .16);
+    c.fillStyle = g.rc;
+    c.fillRect(x + w / 2 - rw / 2, y, rw, h);
+    c.fillRect(x, y + lid + (h - lid) * .4, w, rw * .85);
+    const bs = Math.max(8, Math.min(20, w * .28)), cx = x + w / 2, cy = y - 1;
+    c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1;
+    for (const s of [-1, 1]) {
+      c.beginPath(); c.ellipse(cx + s * bs * .62, cy - bs * .4, bs * .72, bs * .42, s * -.6, 0, 7);
+      c.fill(); c.stroke();
+    }
+    c.beginPath(); c.arc(cx, cy - bs * .05, bs * .3, 0, 7); c.fill(); c.stroke();
+  }
+}
+function drawItem(c, k, it, t) {
+  if (k === 'orn') it.balls.forEach(b => drawBall(c, b));
+  else if (k === 'lights') drawLights(c, it, t);
+  else if (k === 'gifts') drawGift(c, it);
+  else drawStroke(c, it);
+}
+function scene(c, items, draft, t) {
+  for (const k of ORDER) {
+    for (const it of items[k]) drawItem(c, k, it, t);
+    if (draft && draft.key === k) for (const it of draft.items) drawItem(c, k, it, t);
+  }
+}
+function dragRect(d) {
+  return { x: Math.min(d.x0, d.x1), y: Math.min(d.y0, d.y1), w: Math.max(6, Math.abs(d.x1 - d.x0)), h: Math.max(6, Math.abs(d.y1 - d.y0)), c: d.c, dk: d.dk, rib: d.rib, rc: d.rc };
+}
+
+/* ---------- game logic ---------- */
+const blankItems = () => ({ trunk: [], tree: [], star: [], orn: [], lights: [], gifts: [] });
+const blankDone = () => ({ 1: false, 2: false, 3: false, 4: false, 5: false, 6: false });
+
+function newGame() {
+  const players = [];
+  for (let i = 0; i < setup.n; i++) {
+    players.push({ name: (setup.names[i] || '').trim() || 'Player ' + (i + 1), col: PCOL[i], done: blankDone(), items: blankItems(), turns: 0 });
+  }
+  S = { players, cur: 0, phase: 'roll', roll: null, draft: null, drag: null, winner: -1 };
+  showScreen('game');
+  buildBoard(); ui();
+}
+function showScreen(which) {
+  $('setup').classList.toggle('hidden', which !== 'setup');
+  $('game').classList.toggle('hidden', which !== 'game');
+  if (which === 'game') requestAnimationFrame(fit);
+}
+function setFace(n) {
+  [...$('die').children].forEach((s, i) => s.classList.toggle('on', PIPS[n].includes(i)));
+}
+function roll() {
+  if (!S || S.phase !== 'roll') return;
+  S.phase = 'rolling'; ui();
+  const die = $('die'); die.classList.add('rolling');
+  const final = 1 + Math.floor(Math.random() * 6);
+  let ticks = 0;
+  const iv = setInterval(() => {
+    ticks++; setFace(1 + Math.floor(Math.random() * 6));
+    if (ticks >= 11) { clearInterval(iv); die.classList.remove('rolling'); setFace(final); landed(final); }
+  }, 85);
+}
+function landed(n) {
+  const p = S.players[S.cur];
+  p.turns++; S.roll = n;
+  if (p.done[n]) { p.skips = (p.skips || 0) + 1; S.phase = 'skip'; S.draft = null; }
+  else { S.phase = 'draw'; S.draft = { n, key: COMP[n].key, items: [] }; }
+  try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
+  ui();
+}
+function amount(d) {
+  if (d.n <= 3) return d.items.reduce((a, s) => a + s.len, 0);
+  if (d.n === 4) return d.items.reduce((a, g) => a + g.balls.length, 0);
+  if (d.n === 5) return d.items.reduce((a, s) => a + s.bulbs.length, 0);
+  return d.items.length;
+}
+function nextPlayer() {
+  S.cur = (S.cur + 1) % S.players.length;
+  S.phase = 'roll'; S.roll = null; S.draft = null; S.drag = null;
+  ui();
+}
+function finishTurn() {
+  const d = S.draft, p = S.players[S.cur];
+  if (!d || amount(d) < COMP[d.n].target) return;
+  p.items[d.key].push(...d.items);
+  p.done[d.n] = true; S.draft = null; S.drag = null;
+  drawThumb(S.cur);
+  if (Object.values(p.done).every(Boolean)) { S.phase = 'won'; S.winner = S.cur; S.award = pick(AWARDS); S.quip = pick(QUIPS); ui(); showWin(false); }
+  else nextPlayer();
+}
+
+/* ---------- UI ---------- */
+function show(id, on) { $(id).classList.toggle('hidden', !on); }
+function buildBoard() {
+  const b = $('board'); b.textContent = ''; thumbs.length = 0;
+  S.players.forEach((p, i) => {
+    const chip = document.createElement('div'); chip.className = 'chip'; chip.style.setProperty('--pc', p.col);
+    const cn = document.createElement('canvas'); cn.width = 80; cn.height = 104; thumbs.push(cn);
+    const inn = document.createElement('div'); inn.className = 'in';
+    const nm = document.createElement('div'); nm.className = 'n'; nm.textContent = p.name;
+    const pips = document.createElement('div'); pips.className = 'pips';
+    for (let k = 1; k <= 6; k++) { const s = document.createElement('span'); s.textContent = COMP[k].emoji; pips.appendChild(s); }
+    inn.append(nm, pips); chip.append(cn, inn); b.appendChild(chip);
+    drawThumb(i);
+  });
+}
+function drawThumb(i, draft) {
+  const c = thumbs[i].getContext('2d');
+  c.setTransform(.2, 0, 0, .2, 0, 0);
+  bg(c, 0, false); scene(c, S.players[i].items, draft || null, 0);
+}
+function ui() {
+  if (!S) return;
+  const p = S.players[S.cur], ph = S.phase, n = S.roll;
+  [...$('board').children].forEach((chip, i) => {
+    chip.classList.toggle('on', i === S.cur);
+    [...chip.querySelectorAll('.pips span')].forEach((s, k) => s.classList.toggle('on', S.players[i].done[k + 1]));
+  });
+  const nextName = S.players[(S.cur + 1) % S.players.length].name;
+  let title = p.name + "'s turn", msg = '';
+  if (ph === 'roll') msg = 'Roll the die to see what you get to draw.';
+  else if (ph === 'rolling') msg = 'Rolling…';
+  else if (ph === 'skip') { title = p.name + ' rolled a ' + n; msg = COMP[n].emoji + ' ' + COMP[n].name + " is already done. Turn skipped!"; }
+  else if (ph === 'draw') { title = p.name + ' rolled a ' + n + ' ' + COMP[n].emoji; msg = COMP[n].tip; }
+  else if (ph === 'won') { title = '🎉 ' + p.name + ' wins!'; msg = 'Finished the whole tree in ' + p.turns + ' turn' + (p.turns === 1 ? '' : 's') + '.'; }
+  $('pTitle').textContent = title; $('pTitle').style.color = ph === 'roll' || ph === 'rolling' ? p.col : '';
+  $('pMsg').textContent = msg;
+  show('btnRoll', ph === 'roll' || ph === 'rolling'); $('btnRoll').disabled = ph !== 'roll';
+  show('btnNext', ph === 'skip'); $('btnNext').textContent = S.players.length > 1 ? 'Pass to ' + nextName + ' ▶' : 'Roll again ▶';
+  show('pProg', ph === 'draw');
+  show('btnUndo', ph === 'draw'); show('btnClear', ph === 'draw'); show('btnDone', ph === 'draw');
+  show('btnResults', ph === 'won'); show('btnAgain', ph === 'won'); show('btnChange', ph === 'won');
+  if (n && ph !== 'roll') setFace(n);
+  if (ph === 'draw') drawProgress();
+}
+function drawProgress() {
+  const d = S.draft, tg = COMP[d.n].target, a = amount(d), r = Math.min(1, a / tg);
+  $('barI').style.width = (r * 100) + '%';
+  let t;
+  if (r >= 1) t = '✓ Enough! Keep adding or tap Done.';
+  else if (d.n <= 3) t = 'Keep drawing… ' + Math.round(r * 100) + '%';
+  else t = Math.floor(a) + ' of ' + tg + ' ' + COMP[d.n].name.toLowerCase();
+  $('barT').textContent = t;
+  const done = $('btnDone'); done.disabled = r < 1; done.classList.toggle('ready', r >= 1);
+}
+
+/* ---------- drawing input ---------- */
+let drawing = false, last = null, acc = 0;
+function pos(e) {
+  const r = cv.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
+}
+function newStroke(n, x, y) {
+  if (n === 1) return { pts: [[x, y]], len: 0, col: pick(['#7a4a22', '#6b3f1d', '#85532a']), hi: '#d8a06a', w: 24 };
+  if (n === 2) return { pts: [[x, y]], len: 0, col: pick(['#1f8f3a', '#1a8438', '#27a043', '#17803a']), hi: '#8af0a6', w: 30 };
+  return { pts: [[x, y]], len: 0, col: '#ffd400', hi: '#fff7b0', glow: '#ffe45c', w: 9 };
+}
+function addBall(g, x, y) { const o = pick(ORN); g.balls.push({ x, y, r: rnd(9, 12.5), c: o.c, hi: o.hi }); }
+function addBulb(s, x, y) { s.bulbs.push({ x, y, w: Math.random() < .5, ph: rnd(0, 6.28) }); }
+function giftStart(x, y) {
+  const p = pick(GIFTP); let rc = pick(RIBC); while (rc === p[0]) rc = pick(RIBC);
+  return { x0: x, y0: y, x1: x, y1: y, c: p[0], dk: p[1], rib: Math.random() < .55, rc };
+}
+cv.addEventListener('pointerdown', e => {
+  if (!S || S.phase !== 'draw') return;
+  e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  drawing = true; acc = 0;
+  const [x, y] = pos(e), d = S.draft; last = [x, y];
+  if (d.n <= 3) d.items.push(newStroke(d.n, x, y));
+  else if (d.n === 4) { const g = { balls: [] }; addBall(g, x, y); d.items.push(g); }
+  else if (d.n === 5) { const s = { wire: [[x, y]], bulbs: [] }; addBulb(s, x, y); d.items.push(s); }
+  else S.drag = giftStart(x, y);
+  drawProgress();
+});
+cv.addEventListener('pointermove', e => {
+  if (!drawing || !S || S.phase !== 'draw') return;
+  e.preventDefault();
+  const [x, y] = pos(e), d = S.draft, dist = Math.hypot(x - last[0], y - last[1]);
+  if (d.n === 6) { S.drag.x1 = x; S.drag.y1 = y; return; }
+  if (dist < 2.5) return;
+  const it = d.items[d.items.length - 1];
+  last = [x, y]; acc += dist;
+  if (d.n <= 3) { it.pts.push([x, y]); it.len += dist; }
+  else if (d.n === 4) { if (acc >= 26) { addBall(it, x, y); acc = 0; } }
+  else { it.wire.push([x, y]); if (acc >= 17) { addBulb(it, x, y); acc = 0; } }
+  drawProgress();
+});
+function endDraw() {
+  if (!drawing) return; drawing = false;
+  if (!S || S.phase !== 'draw') return;
+  const d = S.draft;
+  if (d.n === 6 && S.drag) {
+    const g = S.drag; let r = dragRect(g);
+    if (Math.max(Math.abs(g.x1 - g.x0), Math.abs(g.y1 - g.y0)) < 14) r = { ...r, x: g.x0 - 32, y: g.y0 - 27, w: 64, h: 54 };
+    else { r.w = Math.max(r.w, 30); r.h = Math.max(r.h, 26); }
+    d.items.push(r); S.drag = null;
+  }
+  drawProgress(); drawThumb(S.cur, d);
+}
+cv.addEventListener('pointerup', endDraw);
+cv.addEventListener('pointercancel', endDraw);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- buttons ---------- */
+$('btnRoll').onclick = roll;
+$('btnNext').onclick = nextPlayer;
+$('btnUndo').onclick = () => { if (S && S.draft) { S.draft.items.pop(); drawProgress(); drawThumb(S.cur, S.draft); } };
+$('btnClear').onclick = () => { if (S && S.draft) { S.draft.items = []; drawProgress(); drawThumb(S.cur, S.draft); } };
+$('btnDone').onclick = finishTurn;
+const again = () => { hideWin(); newGame(); };
+const change = () => { hideWin(); S = null; showScreen('setup'); renderSetup(); };
+$('btnAgain').onclick = again; $('wAgain').onclick = again;
+$('btnChange').onclick = change; $('wChange').onclick = change;
+$('btnResults').onclick = () => showWin(true);
+$('wClose').onclick = () => hideWin();
+$('wMute').onclick = () => { mute = !mute; $('wMute').textContent = mute ? '🔇' : '🔊'; };
+$('btnStart').onclick = newGame;
+
+/* ---------- setup screen ---------- */
+function renderSetup() {
+  const cnt = $('cnt'); cnt.textContent = '';
+  for (let n = 1; n <= 4; n++) {
+    const b = document.createElement('button'); b.className = 'btn cnt' + (n === setup.n ? ' on' : '');
+    b.textContent = n; b.dataset.n = n; b.setAttribute('aria-label', n + (n === 1 ? ' player' : ' players')); cnt.appendChild(b);
+  }
+  const box = $('names'); box.textContent = '';
+  for (let i = 0; i < setup.n; i++) {
+    const l = document.createElement('label'); l.className = 'nm';
+    const dot = document.createElement('i'); dot.style.background = PCOL[i];
+    const inp = document.createElement('input'); inp.maxLength = 14; inp.placeholder = 'Player ' + (i + 1); inp.value = setup.names[i]; inp.dataset.i = i;
+    l.append(dot, inp); box.appendChild(l);
+  }
+}
+$('cnt').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setup.n = +b.dataset.n; renderSetup(); } });
+$('names').addEventListener('input', e => { const i = e.target.dataset.i; if (i !== undefined) setup.names[i] = e.target.value; });
+
+/* ---------- layout, confetti, main loop ---------- */
+function fit() {
+  const st = $('stage'), aw = st.clientWidth - 20, ah = st.clientHeight - 4;
+  if (aw <= 0 || ah <= 0) return;
+  const s = Math.min(aw / W, ah / H);
+  cv.style.width = Math.floor(W * s) + 'px'; cv.style.height = Math.floor(H * s) + 'px';
+}
+new ResizeObserver(fit).observe($('stage'));
+addEventListener('resize', () => { fit(); sizeFx(); });
+
+const fx = $('fx'), fctx = fx.getContext('2d'); let parts = [], fw = [], fxDirty = false;
+function sizeFx() { fx.width = innerWidth * dpr; fx.height = innerHeight * dpr; }
+sizeFx();
+function confetti() {
+  const cols = ['#ff4d5a', '#ffd24a', '#4fc3f7', '#6be28f', '#ffffff', '#b39dfc'];
+  for (let i = 0; i < 170; i++) parts.push({ x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * .6, vx: rnd(-1.4, 1.4), vy: rnd(2, 5), r: rnd(4, 8), c: pick(cols), a: rnd(0, 6), va: rnd(-.2, .2) });
+}
+
+/* ---------- winner celebration ---------- */
+const AWARDS = ['Head Elf of Tree Trimming', 'Chief Tinsel Officer', 'Sultan of Sparkle', 'Grand Master of Ornaments', "Santa's Favorite Decorator", 'Baron von Bauble', 'Champion of Cheer', 'Duke of Decorations', 'Lord of the Lights'];
+const QUIPS = ['Even the reindeer are impressed.', 'Somebody call the North Pole!', 'Pure holiday magic, one finger at a time.', 'The presents never stood a chance.', 'Fa-la-la-la-flawless.', 'That tree is officially merry and bright.', 'Santa just added you to the nice list. Twice.', 'Absolutely no notes. Only twinkle.'];
+const winEl = $('win'), wcv = $('wcv'), wctx = wcv.getContext('2d');
+wcv.width = W * dpr; wcv.height = H * dpr;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let winTimers = [], mute = false, actx = null, openStat = null, detailCv = {};
+function playerStats(i) {
+  const q = S.players[i], it = q.items;
+  const orn = it.orn.reduce((a, g) => a + g.balls.length, 0), lt = it.lights.reduce((a, s) => a + s.bulbs.length, 0);
+  const gf = it.gifts.length, bows = it.gifts.filter(g => g.rib).length, sk = q.skips || 0;
+  const missing = [1, 2, 3, 4, 5, 6].filter(k => !q.done[k]).map(k => COMP[k].emoji + ' ' + COMP[k].name);
+  return [
+    Object.values(q.done).filter(Boolean).length + ' of 6 parts finished',
+    missing.length ? 'Still needed: ' + missing.join(', ') : 'Tree complete! 🎉',
+    '🎲 ' + pl(q.turns, 'turn') + ' · ⏭️ ' + sk + ' skipped',
+    pl(orn, 'ornament') + ' · ' + pl(lt, 'light') + ' · ' + pl(gf, 'present') + (bows ? ' (' + bows + ' with bows)' : '')
+  ];
+}
+[...winEl.querySelectorAll('.after>*')].forEach((el, i) => { el.style.animationDelay = (i * .12) + 's'; });
+const winOpen = () => !winEl.classList.contains('hidden');
+const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const partsDone = i => Object.values(S.players[i].done).filter(Boolean).length;
+
+function tone(f, t0, dur, type, vol) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || 'triangle'; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol || .12, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + dur + .05);
+}
+function audio() {
+  if (mute) return false;
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.resume) actx.resume(); return true; } catch (e) { return false; }
+}
+function drumroll() {
+  if (!audio()) return;
+  try { const t = actx.currentTime + .02; for (let i = 0; i < 17; i++) tone(95 + (i % 2) * 18, t + i * .085, .07, 'square', .03 + i * .0025); } catch (e) {}
+}
+function jingle() {
+  if (!audio()) return;
+  try {
+    const t = actx.currentTime + .02;
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => { tone(f, t + i * .11, .55, 'triangle', .13); tone(f * 2, t + i * .11, .35, 'sine', .04); });
+    [523.25, 659.25, 783.99, 1046.5].forEach(f => tone(f, t + .62, 1.4, 'sine', .07));
+  } catch (e) {}
+}
+function ping() { if (!audio()) return; try { const f = rnd(740, 1400), t = actx.currentTime; tone(f, t, .35, 'sine', .06); tone(f * 1.5, t + .03, .25, 'sine', .03); } catch (e) {} }
+
+function burst(x, y, hue) {
+  const base = hue === undefined ? rnd(0, 360) : hue;
+  for (let i = 0; i < 48; i++) {
+    const a = i / 48 * 6.283 + rnd(-.06, .06), sp = rnd(1.2, 5);
+    fw.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: rnd(55, 85), h: (base + rnd(-28, 28) + 360) % 360 });
+  }
+}
+function sparkles(c, t) {
+  c.save(); c.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const x = (i * 97 + 40) % W, y = (i * 151 + 30) % (H - 60), k = Math.sin(t * 2.2 + i * 1.7);
+    if (k < .15) continue;
+    const L = 6 + 12 * k;
+    c.strokeStyle = `rgba(255,255,255,${k})`; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(x - L, y); c.lineTo(x + L, y); c.moveTo(x, y - L); c.lineTo(x, y + L); c.stroke();
+  }
+  c.restore();
+}
+function drawWin(t) {
+  if (!S || S.winner < 0 || !winEl.classList.contains('rv')) return;
+  wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  bg(wctx, t, true); scene(wctx, S.players[S.winner].items, null, t); sparkles(wctx, t);
+  if (openStat !== null && detailCv[openStat]) {
+    const c = detailCv[openStat].getContext('2d');
+    c.setTransform(.5, 0, 0, .5, 0, 0); bg(c, t, true); scene(c, S.players[openStat].items, null, t);
+  }
+}
+function showWin(instant) {
+  if (!S || S.winner < 0) return;
+  clearWin(); openStat = null; detailCv = {};
+  const p = S.players[S.winner], it = p.items;
+  $('wName').textContent = p.name;
+  $('wAward').textContent = '🏆 ' + (S.award || AWARDS[0]);
+  $('wQuip').textContent = '“' + (S.quip || QUIPS[0]) + '”';
+  const orn = it.orn.reduce((a, g) => a + g.balls.length, 0), lt = it.lights.reduce((a, s) => a + s.bulbs.length, 0);
+  const gf = it.gifts.length, bows = it.gifts.filter(g => g.rib).length, sk = p.skips || 0;
+  const st = $('wStats'); st.textContent = '';
+  for (const line of [
+    'Decorated with ' + pl(orn, 'ornament') + ', ' + pl(lt, 'light') + ' & ' + pl(gf, 'present') + (bows ? ' (' + bows + ' with bows)' : ''),
+    '🎲 ' + pl(p.turns, 'turn') + (sk ? ' · ⏭️ ' + sk + ' skipped' : ' · no skips!')
+  ]) { const d = document.createElement('div'); d.textContent = line; st.appendChild(d); }
+  const wb = $('wBoard'); wb.textContent = '';
+  if (S.players.length > 1) {
+    const order = S.players.map((_, i) => i).sort((a, b) => {
+      if (a === S.winner) return -1; if (b === S.winner) return 1;
+      return (partsDone(b) - partsDone(a)) || (S.players[a].turns - S.players[b].turns);
+    });
+    order.forEach((i, rk) => {
+      const q = S.players[i], g = document.createElement('div'); g.className = 'wg';
+      const r = document.createElement('div'); r.className = 'wr' + (i === S.winner ? ' win' : '');
+      r.setAttribute('role', 'button'); r.tabIndex = 0; r.setAttribute('aria-label', 'Show ' + q.name + ' stats');
+      const m = document.createElement('span'); m.textContent = ['🥇', '🥈', '🥉', '4️⃣'][rk];
+      const nm = document.createElement('span'); nm.className = 'nm2'; nm.textContent = q.name; nm.style.color = q.col;
+      const pp = document.createElement('span'); pp.className = 'wp';
+      for (let k = 1; k <= 6; k++) { const e = document.createElement('i'); e.textContent = COMP[k].emoji; if (q.done[k]) e.className = 'on'; pp.appendChild(e); }
+      const c = document.createElement('span'); c.className = 'wc'; c.textContent = partsDone(i) + '/6';
+      const ch = document.createElement('span'); ch.className = 'chev'; ch.textContent = '▶';
+      r.append(m, nm, pp, c, ch);
+      const d = document.createElement('div'); d.className = 'wd';
+      const cn = document.createElement('canvas'); cn.width = 200; cn.height = 260; detailCv[i] = cn;
+      const ul = document.createElement('ul');
+      playerStats(i).forEach(line => { const li = document.createElement('li'); li.textContent = line; ul.appendChild(li); });
+      d.append(cn, ul); g.append(r, d); wb.appendChild(g);
+      const toggle = () => {
+        const wasOpen = openStat === i;
+        wb.querySelectorAll('.wg.open').forEach(x => x.classList.remove('open'));
+        openStat = wasOpen ? null : i;
+        if (!wasOpen) { g.classList.add('open'); ping(); }
+      };
+      r.onclick = toggle;
+      r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+    });
+  }
+  winEl.classList.remove('hidden'); winEl.classList.toggle('rv', !!instant); winEl.scrollTop = 0;
+  if (!instant) { drumroll(); winTimers.push(setTimeout(revealWin, 1700)); }
+}
+function revealWin() {
+  winEl.classList.add('rv'); jingle();
+  if (reduceMotion) return;
+  confetti(); burst(innerWidth * .5, innerHeight * .25);
+  let n = 0;
+  const iv = setInterval(() => {
+    burst(rnd(.12, .88) * innerWidth, rnd(.08, .5) * innerHeight);
+    if (++n >= 14) clearInterval(iv);
+  }, 650);
+  winTimers.push(iv);
+}
+function clearWin() { winTimers.forEach(clearTimeout); winTimers = []; }
+function hideWin() { clearWin(); winEl.classList.add('hidden'); winEl.classList.remove('rv'); parts = []; fw = []; }
+winEl.addEventListener('pointerdown', e => {
+  if (e.target.closest('button,.wg') || !winEl.classList.contains('rv')) return;
+  burst(e.clientX, e.clientY);
+  if (Math.random() < .5) burst(e.clientX + rnd(-70, 70), e.clientY + rnd(-70, 70));
+  ping();
+});
+
+function frame(ts) {
+  const t = ts / 1000;
+  if (winOpen()) drawWin(t);
+  else if (S && !$('game').classList.contains('hidden')) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bg(ctx, t, true);
+    const d = S.phase === 'draw' && S.draft ? S.draft : null;
+    scene(ctx, S.players[S.cur].items, d, t);
+    if (S.drag) { ctx.save(); ctx.globalAlpha = .85; drawGift(ctx, dragRect(S.drag)); ctx.restore(); }
+  }
+  if (parts.length || fw.length) {
+    fxDirty = true;
+    fctx.setTransform(dpr, 0, 0, dpr, 0, 0); fctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const p of parts) {
+      p.x += p.vx + Math.sin(p.a) * .6; p.y += p.vy; p.a += p.va;
+      fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.a); fctx.fillStyle = p.c; fctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); fctx.restore();
+    }
+    parts = parts.filter(p => p.y < innerHeight + 20);
+    fctx.globalCompositeOperation = 'lighter'; fctx.lineCap = 'round'; fctx.lineWidth = 2.2;
+    for (const p of fw) {
+      p.x += p.vx; p.y += p.vy; p.vy += .045; p.vx *= .986; p.vy *= .986; p.life++;
+      fctx.strokeStyle = `hsla(${p.h},100%,66%,${Math.max(0, 1 - p.life / p.max)})`;
+      fctx.beginPath(); fctx.moveTo(p.x - p.vx * 1.8, p.y - p.vy * 1.8); fctx.lineTo(p.x, p.y); fctx.stroke();
+    }
+    fctx.globalCompositeOperation = 'source-over';
+    fw = fw.filter(p => p.life < p.max);
+  } else if (fxDirty) { fctx.setTransform(dpr, 0, 0, dpr, 0, 0); fctx.clearRect(0, 0, innerWidth, innerHeight); fxDirty = false; }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- boot (state survives a page refresh from a new version) ---------- */
+const hot = window.claude && window.claude.hot;
+function start(d) {
+  d = d || {};
+  if (d.setup) setup = d.setup;
+  setFace(6); renderSetup();
+  if (d.S && d.S.players) {
+    S = d.S; S.drag = null;
+    if (S.phase === 'rolling') S.phase = 'roll';
+    showScreen('game'); buildBoard(); ui();
+    S.players.forEach((_, i) => drawThumb(i));
+    if (S.phase === 'won') showWin(true);
+  }
+  requestAnimationFrame(frame);
+}
+if (hot && hot.snapshot) hot.snapshot(() => ({ setup, S }));
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
+</script>
+</body>
+</html>
